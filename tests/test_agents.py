@@ -1755,6 +1755,22 @@ class TestMultiStepAgent:
             assert "Unknown agent class" in error_message
             assert "Supported agents:" in error_message
 
+    @pytest.mark.parametrize(
+        "agent_kwargs, expected_attrs",
+        [
+            ({}, []),
+            ({"step_callbacks": [lambda step: None]}, ["step_callbacks"]),
+            ({"final_answer_checks": [lambda answer, memory: True]}, ["final_answer_checks"]),
+        ],
+    )
+    def test_to_dict_warns_only_about_user_callbacks(self, agent_logger, agent_kwargs, expected_attrs):
+        agent = CodeAgent(tools=[], model=MagicMock(), logger=agent_logger, **agent_kwargs)
+        agent.to_dict()
+        output = agent_logger.console.export_text()
+        for attr in ["step_callbacks", "final_answer_checks"]:
+            assert (f"This agent has {attr}" in output) is (attr in expected_attrs)
+        assert "method. 1" not in output
+
 
 class TestToolCallingAgent:
     def test_toolcalling_agent_instructions(self):

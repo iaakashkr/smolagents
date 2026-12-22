@@ -976,9 +976,15 @@ You have been provided with these additional arguments, that you can access dire
             `dict`: Dictionary representation of the agent.
         """
         # TODO: handle serializing step_callbacks and final_answer_checks
-        for attr in ["final_answer_checks", "step_callbacks"]:
-            if getattr(self, attr, None):
-                self.logger.log(f"This agent has {attr}: they will be ignored by this method.", LogLevel.INFO)
+        user_step_callbacks = [
+            cb for cbs in self.step_callbacks._callbacks.values() for cb in cbs if cb != self.monitor.update_metrics
+        ]
+        for attr, value in [
+            ("final_answer_checks", self.final_answer_checks),
+            ("step_callbacks", user_step_callbacks),
+        ]:
+            if value:
+                self.logger.log(f"This agent has {attr}: they will be ignored by this method.", level=LogLevel.INFO)
 
         tool_dicts = [tool.to_dict() for tool in self.tools.values()]
         tool_requirements = {req for tool in self.tools.values() for req in tool.to_dict()["requirements"]}
