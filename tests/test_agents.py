@@ -1760,16 +1760,16 @@ class TestMultiStepAgent:
         [
             ({}, []),
             ({"step_callbacks": [lambda step: None]}, ["step_callbacks"]),
+            ({"step_callbacks": {PlanningStep: lambda step: None}}, ["step_callbacks"]),
             ({"final_answer_checks": [lambda answer, memory: True]}, ["final_answer_checks"]),
         ],
     )
     def test_to_dict_warns_only_about_user_callbacks(self, agent_logger, agent_kwargs, expected_attrs):
         agent = CodeAgent(tools=[], model=MagicMock(), logger=agent_logger, **agent_kwargs)
         agent.to_dict()
-        output = agent_logger.console.export_text()
-        for attr in ["step_callbacks", "final_answer_checks"]:
-            assert (f"This agent has {attr}" in output) is (attr in expected_attrs)
-        assert "method. 1" not in output
+        assert agent_logger.console.export_text() == "".join(
+            f"This agent has {attr}: they will be ignored by this method.\n" for attr in expected_attrs
+        )
 
 
 class TestToolCallingAgent:
